@@ -25,6 +25,7 @@ class Scenario:
 class FarmersDilemma:
 
     def __init__(self):
+        self.total_acres = 500
         self.wheat_data = Crop(planting_cost=150, selling_price=170, purchase_price=238, minimum_requirement=200)
         self.corn_data = Crop(planting_cost=230, selling_price=150, purchase_price=210, minimum_requirement=240)
         self.beets_data = Crop(planting_cost=260, selling_price=36, selling_price_above_quota=10)
@@ -35,9 +36,7 @@ class FarmersDilemma:
                                        scenario="above")
 
         self.scenario_dict = {"avg": self.avg_scenario, "below": self.below_scenario, "above": self.above_scenario}
-        self.scenarios = [self.avg_scenario, self.below_scenario, self.above_scenario]
 
-        self.problem = LpProblem("allocation_plan", LpMinimize)
         self.wheat_acres = LpVariable("wheat_acres", 0, 500)
         self.corn_acres = LpVariable("corn_acres", 0, 500)
         self.beets_acres = LpVariable("beets_acres", 0, 500)
@@ -50,16 +49,19 @@ class FarmersDilemma:
 
     def calculate_expected_purchase_cost(self):
         expected_purchase_cost = 0
-        for scenario in self.scenarios:
+        for scenario in self.scenario_dict.values():
             expected_purchase_cost += self.wheat_data.purchase_price * scenario.num_purchased_wheat * scenario.probability
             expected_purchase_cost += self.corn_data.purchase_price * scenario.num_purchased_corn * scenario.probability
         return expected_purchase_cost
 
     def calculate_expected_revenue(self):
         expected_revenue = 0
-        for scenario in self.scenarios:
-            expected_revenue += (
-                                            scenario.num_sold_wheat * self.wheat_data.selling_price + scenario.num_sold_corn * self.corn_data.selling_price + scenario.num_sold_beets * self.beets_data.selling_price + scenario.num_sold_beets_quota_exceeded * self.beets_data.selling_price_above_quota) / 3
+        for scenario in self.scenario_dict.values():
+            expected_revenue += ((scenario.num_sold_wheat * self.wheat_data.selling_price
+                                 + scenario.num_sold_corn * self.corn_data.selling_price
+                                 + scenario.num_sold_beets * self.beets_data.selling_price
+                                 + scenario.num_sold_beets_quota_exceeded * self.beets_data.selling_price_above_quota)
+                                 * scenario.probability)
         return expected_revenue
 
     def calculate_net_wheat(self, scenario="avg"):
@@ -95,7 +97,7 @@ problem = LpProblem("farmers_plan", LpMinimize)
 cost = farmers_dilemma.planting_cost + farmers_dilemma.calculate_expected_purchase_cost() - farmers_dilemma.calculate_expected_revenue()
 problem += (cost, "objective")
 
-problem += farmers_dilemma.wheat_acres + farmers_dilemma.corn_acres + farmers_dilemma.beets_acres <= 500
+problem += farmers_dilemma.wheat_acres + farmers_dilemma.corn_acres + farmers_dilemma.beets_acres <= farmers_dilemma.total_acres
 wheat_yield_avg_scenario = farmers_dilemma.calculate_net_wheat(scenario="avg")
 wheat_yield_below_scenario = farmers_dilemma.calculate_net_wheat(scenario="below")
 wheat_yield_above_scenario = farmers_dilemma.calculate_net_wheat(scenario="above")
