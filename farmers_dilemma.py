@@ -5,6 +5,14 @@ from dataclasses import dataclass
 
 from pulp import LpProblem, LpMinimize, LpVariable, getSolver
 
+@dataclass
+class Crop:
+    planting_cost: int
+    selling_price: int
+    purchase_price: int = 0
+    minimum_requirement: int = 0
+    selling_price_above_quota: int = 0
+    crop_yield: float = None
 
 class Scenario:
 
@@ -81,14 +89,7 @@ class FarmersDilemma:
         return beets_yield_total
 
 
-@dataclass
-class Crop:
-    planting_cost: int
-    selling_price: int
-    purchase_price: int = 0
-    minimum_requirement: int = 0
-    selling_price_above_quota: int = 0
-    crop_yield: float = None
+
 
 
 farmers_dilemma = FarmersDilemma()
@@ -102,17 +103,19 @@ wheat_yield_avg_scenario = farmers_dilemma.calculate_net_wheat(scenario="avg")
 wheat_yield_below_scenario = farmers_dilemma.calculate_net_wheat(scenario="below")
 wheat_yield_above_scenario = farmers_dilemma.calculate_net_wheat(scenario="above")
 
-problem += wheat_yield_avg_scenario >= 200
-problem += wheat_yield_below_scenario >= 200
-problem += wheat_yield_above_scenario >= 200
+wheat_min_requirement = farmers_dilemma.wheat_data.minimum_requirement
+problem += wheat_yield_avg_scenario >= wheat_min_requirement
+problem += wheat_yield_below_scenario >= wheat_min_requirement
+problem += wheat_yield_above_scenario >= wheat_min_requirement
 
 corn_yield_avg_scenario = farmers_dilemma.calculate_net_corn(scenario="avg")
 corn_yield_below_scenario = farmers_dilemma.calculate_net_corn(scenario="below")
 corn_yield_above_scenario = farmers_dilemma.calculate_net_corn(scenario="above")
 
-problem += corn_yield_avg_scenario >= 240
-problem += corn_yield_below_scenario >= 240
-problem += corn_yield_above_scenario >= 240
+corn_min_requirement = farmers_dilemma.corn_data.minimum_requirement
+problem += corn_yield_avg_scenario >= corn_min_requirement
+problem += corn_yield_below_scenario >= corn_min_requirement
+problem += corn_yield_above_scenario >= corn_min_requirement
 
 beets_yield_avg_scenario = farmers_dilemma.calculate_net_beets(scenario="avg")
 
