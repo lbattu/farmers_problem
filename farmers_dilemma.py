@@ -1,6 +1,9 @@
 """
 Created by Leela Krishna Battu on 11/19/2025
 """
+"""
+The Farmers problem is from Chapter 1, Introduction to Stochastic Programming (by Birge and Louveaux) 
+"""
 from dataclasses import dataclass
 
 from pulp import LpProblem, LpMinimize, LpVariable, getSolver
